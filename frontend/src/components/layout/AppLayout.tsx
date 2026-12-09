@@ -1,21 +1,41 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import {
   Activity,
+  Brain,
   BookOpen,
   Bookmark,
+  CalendarDays,
   ChevronDown,
+  Heart,
+  History,
+  LifeBuoy,
+  LayoutDashboard,
   Menu,
+  Search,
+  ShieldCheck,
   UserRound,
   X,
 } from 'lucide-react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import pearlMark from '../../assets/pearl.svg'
 import { isSupportedLocale } from '../../types'
+import { getAuthSession } from '../../services/auth-session'
 import { Select } from '../ui/Select'
 
-type NavigationKey = 'dictionary' | 'vocabulary' | 'progress' | 'profile'
+type NavigationKey =
+  | 'dashboard'
+  | 'dictionary'
+  | 'vocabulary'
+  | 'progress'
+  | 'profile'
+  | 'admin'
+  | 'help'
+  | 'trainer'
+  | 'reviews'
+  | 'activity'
+  | 'favorites'
 
 interface NavigationItem {
   to: string
@@ -24,23 +44,54 @@ interface NavigationItem {
 }
 
 const navigationItems: NavigationItem[] = [
+  { to: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
   { to: '/dictionary', label: 'dictionary', icon: BookOpen },
-  { to: '/vocabulary', label: 'vocabulary', icon: Bookmark },
   { to: '/progress', label: 'progress', icon: Activity },
+  { to: '/trainer', label: 'trainer', icon: Brain },
+  { to: '/reviews', label: 'reviews', icon: CalendarDays },
+  { to: '/vocabulary', label: 'vocabulary', icon: Bookmark },
+  { to: '/activity', label: 'activity', icon: History },
+  { to: '/favorites', label: 'favorites', icon: Heart },
   { to: '/profile', label: 'profile', icon: UserRound },
+  { to: '/help', label: 'help', icon: LifeBuoy },
 ]
+
+const administrationItem: NavigationItem = {
+  to: '/admin',
+  label: 'admin',
+  icon: ShieldCheck,
+}
 
 export function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const { i18n, t } = useTranslation()
   const location = useLocation()
+  const navigate = useNavigate()
+  const searchValue =
+    location.pathname === '/dictionary'
+      ? new URLSearchParams(location.search).get('search') ?? ''
+      : ''
   const activeLocale = i18n.resolvedLanguage ?? i18n.language
   const currentLocale = isSupportedLocale(activeLocale) ? activeLocale : 'uz'
+  const permissions = getAuthSession()?.permissions ?? []
+  const visibleNavigation = permissions.includes('user:get-all')
+    ? [
+        ...navigationItems.slice(0, -2),
+        administrationItem,
+        ...navigationItems.slice(-2),
+      ]
+    : navigationItems
 
   useEffect(() => {
     document.documentElement.lang = currentLocale
   }, [currentLocale])
+
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const query = searchValue.trim()
+    navigate(query ? `/dictionary?search=${encodeURIComponent(query)}` : '/dictionary')
+  }
 
   function changeLanguage(value: string) {
     if (isSupportedLocale(value)) {
@@ -84,7 +135,7 @@ export function AppLayout() {
 
         <p className="sidebar__section-label">{t('layout.workspace')}</p>
         <nav className="sidebar__nav">
-          {navigationItems.map(({ icon: Icon, label, to }) => (
+          {visibleNavigation.map(({ icon: Icon, label, to }) => (
             <NavLink
               className={({ isActive }) =>
                 `nav-link${isActive ? ' nav-link--active' : ''}`
@@ -129,6 +180,21 @@ export function AppLayout() {
           </div>
 
           <div className="topbar__actions">
+            <form className="topbar-search" onSubmit={submitSearch} role="search">
+              <Search aria-hidden="true" size={17} />
+              <input
+                aria-label={t('layout.search')}
+                onChange={(event) => {
+                  const query = event.target.value.trim()
+                  navigate(query ? `/dictionary?search=${encodeURIComponent(query)}` : '/dictionary', {
+                    replace: true,
+                  })
+                }}
+                placeholder={t('layout.searchPlaceholder')}
+                type="search"
+                value={searchValue}
+              />
+            </form>
             <div className="topbar__language">
               <Select
                 aria-label={t('layout.language')}

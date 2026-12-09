@@ -13,6 +13,28 @@ export interface UserResponse {
   phoneNumber: string
 }
 
+export interface UserRoleAssignmentResponse {
+  userId: number
+  roleId: number
+  role: {
+    id: number
+    title: string
+    description: string | null
+  }
+}
+
+export interface UserPermissionAssignmentResponse {
+  userId: number
+  permissionId: number
+  isAllowed: boolean
+  permission: {
+    id: number
+    resource: string
+    action: string
+    description: string | null
+  }
+}
+
 export interface CreateUserRequest {
   firstName: string
   lastName: string
@@ -28,6 +50,20 @@ export type UpdateUserRequest = Partial<CreateUserRequest>
 
 export function listUsers(signal?: AbortSignal): Promise<UserResponse[]> {
   return requestJson('/v1/users/get-all', { signal })
+}
+
+export function getUserRoles(
+  id: number,
+  signal?: AbortSignal,
+): Promise<UserRoleAssignmentResponse[]> {
+  return requestJson(`/v1/users/get-roles/${id}`, { signal })
+}
+
+export function getUserPermissions(
+  id: number,
+  signal?: AbortSignal,
+): Promise<UserPermissionAssignmentResponse[]> {
+  return requestJson(`/v1/users/get-permissions/${id}`, { signal })
 }
 
 export function getUserById(
